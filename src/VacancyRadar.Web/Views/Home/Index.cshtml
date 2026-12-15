@@ -1,8 +1,174 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model VacancyRadar.Application.Services.Analytics.DashboardData
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    string Json(object o) => JsonSerializer.Serialize(o, jsonOpts);
+
+    var byDay = Model.ByDay;
+    var topSkills = Model.TopSkills;
+    var avgSalaryBySkill = Model.AvgSalaryBySkill;
+    var bySource = Model.BySource;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-graph-up"></i> Vacancy Radar Dashboard</h1>
+    <span class="text-muted small">Last 30 days</span>
 </div>
+
+@if (Model.TotalVacancies == 0)
+{
+    <div class="alert alert-info">
+        No vacancy data yet. Make sure PostgreSQL is running (<code>docker compose up -d</code>)
+        and the parser worker has saved some vacancies.
+    </div>
+}
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card text-center shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-value text-primary">@Model.TotalVacancies</div>
+                <div class="stat-label"><i class="bi bi-briefcase"></i> Total vacancies</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-center shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-value text-success">+@Model.NewToday</div>
+                <div class="stat-label"><i class="bi bi-stars"></i> New today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-center shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-value text-warning">@Model.UniqueCompanies</div>
+                <div class="stat-label"><i class="bi bi-building"></i> Companies</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-center shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-value text-info">@Model.Salaries.AvgSalary?.ToString("N0") ?? "—"</div>
+                <div class="stat-label"><i class="bi bi-cash-stack"></i> Avg salary @(Model.Salaries.WithSalary > 0 ? $"({Model.Salaries.WithSalary} w/ salary)" : "")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4">
+    <div class="col-12 col-xl-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Vacancy dynamics by day</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartDynamics"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Distribution by source</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartSources"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Top-10 skills</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartTopSkills"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Average salary by skill</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartSalaryBySkill"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const byDay = @Html.Raw(Json(byDay));
+            const topSkills = @Html.Raw(Json(topSkills));
+            const avgSalary = @Html.Raw(Json(avgSalaryBySkill));
+            const bySource = @Html.Raw(Json(bySource));
+
+            const palette = ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545',
+                             '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'];
+
+            // Responsive: charts fill their .chart-wrap container and resize with it
+            Chart.defaults.responsive = true;
+            Chart.defaults.maintainAspectRatio = false;
+
+            // 1. Top-10 skills (horizontal bar)
+            new Chart(document.getElementById('chartTopSkills'), {
+                type: 'bar',
+                data: {
+                    labels: topSkills.map(x => x.name),
+                    datasets: [{
+                        label: 'Vacancies',
+                        data: topSkills.map(x => x.count),
+                        backgroundColor: palette,
+                        borderRadius: 4
+                    }]
+                },
+                options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+            });
+
+            // 2. Average salary by skill (bar)
+            new Chart(document.getElementById('chartSalaryBySkill'), {
+                type: 'bar',
+                data: {
+                    labels: avgSalary.map(x => x.name),
+                    datasets: [{
+                        label: 'Avg salary',
+                        data: avgSalary.map(x => x.avgSalary),
+                        backgroundColor: '#198754',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { ticks: { callback: v => Number(v).toLocaleString() } } }
+                }
+            });
+
+            // 3. Distribution by source (pie)
+            new Chart(document.getElementById('chartSources'), {
+                type: 'pie',
+                data: {
+                    labels: bySource.map(x => x.name),
+                    datasets: [{ data: bySource.map(x => x.count), backgroundColor: palette }]
+                },
+                options: { plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // 4. Dynamics by day (line)
+            new Chart(document.getElementById('chartDynamics'), {
+                type: 'line',
+                data: {
+                    labels: byDay.map(x => x.date),
+                    datasets: [{
+                        label: 'Vacancies published',
+                        data: byDay.map(x => x.count),
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13,110,253,0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        })();
+    </script>
+}

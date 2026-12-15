@@ -1,0 +1,144 @@
+@using VacancyRadar.Web.Controllers
+@model VacanciesIndexViewModel
+@{
+    ViewData["Title"] = "Vacancies";
+    var p = Model.Page;
+
+    // Keep active filters in every pagination link.
+    string PageUrl(int target)
+    {
+        var qs = $"?page={target}";
+        if (!string.IsNullOrEmpty(Model.Filter.Source)) qs += $"&source={Uri.EscapeDataString(Model.Filter.Source)}";
+        if (!string.IsNullOrEmpty(Model.Filter.Skill)) qs += $"&skill={Uri.EscapeDataString(Model.Filter.Skill)}";
+        return Url.Action("Index", "Vacancies") + qs;
+    }
+
+    static string FormatSalary(decimal? min, decimal? max, string? currency)
+    {
+        if (min == null && max == null) return "—";
+        var cur = string.IsNullOrEmpty(currency) ? "" : currency + " ";
+        return min != null && max != null ? $"{cur}{min:N0} – {max:N0}"
+             : min != null ? $"{cur}from {min:N0}"
+             : $"{cur}up to {max:N0}";
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-list-ul"></i> Vacancies</h1>
+    <span class="text-muted small">@p.TotalCount total</span>
+</div>
+
+<!-- Filters -->
+<form method="get" asp-controller="Vacancies" asp-action="Index" class="row g-2 align-items-end mb-3 filter-form card card-body bg-white shadow-sm">
+    <div class="col-12 col-md-4">
+        <label for="source" class="form-label">Source</label>
+        <select id="source" name="source" class="form-select">
+            <option value="">All sources</option>
+            @foreach (var s in Model.Sources)
+            {
+                <option value="@s" @(s == Model.Filter.Source ? "selected" : "")>@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-4">
+        <label for="skill" class="form-label">Skill</label>
+        <select id="skill" name="skill" class="form-select">
+            <option value="">All skills</option>
+            @foreach (var sk in Model.Skills)
+            {
+                <option value="@sk.Name" @(sk.Name == Model.Filter.Skill ? "selected" : "")>@sk.Name (@sk.Count)</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a asp-controller="Vacancies" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+@if (p.Items.Count == 0)
+{
+    <div class="alert alert-info">
+        No vacancies found@(string.IsNullOrEmpty(Model.Filter.Source) && string.IsNullOrEmpty(Model.Filter.Skill) ? "" : " for the selected filters").
+        Make sure PostgreSQL is running and the parser worker has saved some data.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle shadow-sm bg-white">
+            <thead class="table-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Company</th>
+                    <th>Source</th>
+                    <th>Salary</th>
+                    <th>Date</th>
+                    <th>Url</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in p.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@v.Title</td>
+                        <td>@(v.CompanyName ?? "—")</td>
+                        <td><span class="badge text-bg-secondary">@v.Source</span></td>
+                        <td class="text-nowrap">@FormatSalary(v.SalaryMin, v.SalaryMax, v.Currency)</td>
+                        <td class="text-nowrap text-muted">@v.PublishedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <a href="@v.Url" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                                Open <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <nav aria-label="Vacancies pagination" class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="text-muted small">
+            Page @p.Page of @Math.Max(p.TotalPages, 1) &middot; showing @p.Items.Count of @p.TotalCount
+        </span>
+        <ul class="pagination mb-0">
+            <li class="page-item @(p.HasPrevious ? "" : "disabled")">
+                <a class="page-link" href="@PageUrl(p.Page - 1)">&laquo; Prev</a>
+            </li>
+
+            @{
+                // Show a window of up to 7 page numbers around the current page.
+                var start = Math.Max(1, p.Page - 3);
+                var end = Math.Min(p.TotalPages, start + 6);
+                start = Math.Max(1, end - 6);
+            }
+            @if (start > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(1)">1</a></li>
+                @if (start > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+            }
+            @for (var i = start; i <= end; i++)
+            {
+                <li class="page-item @(i == p.Page ? "active" : "")">
+                    <a class="page-link" href="@PageUrl(i)">@i</a>
+                </li>
+            }
+            @if (end < p.TotalPages)
+            {
+                @if (end < p.TotalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item"><a class="page-link" href="@PageUrl(p.TotalPages)">@p.TotalPages</a></li>
+            }
+
+            <li class="page-item @(p.HasNext ? "" : "disabled")">
+                <a class="page-link" href="@PageUrl(p.Page + 1)">Next &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+}
