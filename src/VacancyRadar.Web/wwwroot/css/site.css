@@ -29,3 +29,121 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+/* ===== VacancyRadar custom styles (#18) ===== */
+
+:root {
+    --vr-primary: #2563eb;
+    --vr-card-radius: 0.75rem;
+    --vr-card-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+    --vr-card-shadow-hover: 0 4px 12px rgba(16, 24, 40, 0.10);
+}
+
+/* Chart & stat cards */
+.card {
+    border: 1px solid #e5e9f0;
+    border-radius: var(--vr-card-radius);
+    box-shadow: var(--vr-card-shadow);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: var(--vr-card-shadow-hover);
+}
+
+.card-header {
+    background-color: #f8fafc;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #1e293b;
+    border-bottom: 1px solid #e5e9f0;
+}
+
+.stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stat-card .stat-label {
+    color: #64748b;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* Chart canvases keep a stable aspect on all screens */
+.chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 300px;
+}
+
+.chart-wrap canvas {
+    max-width: 100%;
+}
+
+/* Tables */
+.table thead th {
+    background-color: #f8fafc;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.table tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* Pagination */
+.pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.page-link {
+    color: var(--vr-primary);
+}
+
+.page-item.active .page-link {
+    background-color: var(--vr-primary);
+    border-color: var(--vr-primary);
+}
+
+/* Navbar brand icon spacing */
+.navbar-brand .bi {
+    margin-right: 0.35rem;
+}
+
+/* Responsive tweaks */
+@media (max-width: 575.98px) {
+    html {
+        font-size: 13px;
+    }
+
+    .chart-wrap {
+        height: 240px;
+    }
+
+    .card-body {
+        padding: 0.75rem;
+    }
+
+    /* Compact filter form: fields stack full-width */
+    .filter-form .col-auto,
+    .filter-form .btn {
+        width: 100%;
+        margin-left: 0 !important;
+    }
+
+    h1.h3, .dashboard-title {
+        font-size: 1.25rem;
+    }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .chart-wrap {
+        height: 270px;
+    }
+}

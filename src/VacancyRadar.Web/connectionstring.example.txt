@@ -1,0 +1,11 @@
+# Issue #17 — connection string for VacancyRadar.Web.
+# .gitignore blocks appsettings*.json, so copy this into
+# src/VacancyRadar.Web/appsettings.json under "ConnectionStrings": { "DefaultConnection": ... }
+
+Host=localhost;Port=5432;Database=vacancyradar;Username=postgres;Password=postgres
+
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=vacancyradar;Username=postgres;Password=postgres"
+  }
+}
