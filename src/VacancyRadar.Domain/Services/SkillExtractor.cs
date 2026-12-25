@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace VacancyRadar.Application.Services;
+namespace VacancyRadar.Domain.Services;
 
 public static class SkillExtractor
 {

@@ -36,7 +36,7 @@
             <option value="">All sources</option>
             @foreach (var s in Model.Sources)
             {
-                <option value="@s" @(s == Model.Filter.Source ? "selected" : "")>@s</option>
+                <option value="@s" selected="@(s == Model.Filter.Source)">@s</option>
             }
         </select>
     </div>
@@ -46,7 +46,7 @@
             <option value="">All skills</option>
             @foreach (var sk in Model.Skills)
             {
-                <option value="@sk.Name" @(sk.Name == Model.Filter.Skill ? "selected" : "")>@sk.Name (@sk.Count)</option>
+                <option value="@sk.Name" selected="@(sk.Name == Model.Filter.Skill)">@sk.Name (@sk.Count)</option>
             }
         </select>
     </div>

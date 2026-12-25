@@ -42,8 +42,13 @@ public class AnalyticsService : IAnalyticsService
             .Select(x => new VacancyCountByDate(DateOnly.FromDateTime(x.Date), x.Count))
             .ToList();
 
-        var topSkills = await _db.Skills
-            .Select(s => new NameCount(s.Name, s.Vacancies.Count))
+        var topSkillsSince = DateTime.UtcNow.AddDays(-7);
+
+        var topSkills = await _db.Vacancies
+            .Where(v => v.PublishedAt >= topSkillsSince)
+            .SelectMany(v => v.Skills)
+            .GroupBy(s => s.Name)
+            .Select(g => new NameCount(g.Key, g.Count()))
             .OrderByDescending(x => x.Count)
             .Take(top)
             .ToListAsync(ct);
