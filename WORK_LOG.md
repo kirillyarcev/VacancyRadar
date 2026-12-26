@@ -71,3 +71,19 @@
 ## Заметки для следующих задач
 - Все web-issues (#15, #16, #17, #18) выполнены. Остались задачи database/parser тиммейтов.
 - Для #12 (миграции) `MigrationsAssembly` уже указан как `VacancyRadar.Infrastructure` — миграции создавать там.
+
+## Issue #7–#14 — [Database] Модели, контекст, миграции, сохранение, аналитика (done)
+
+**Файлы:**
+- `src/VacancyRadar.Domain/Entities/VacancySkill.cs` — явная промежуточная сущность many-to-many.
+- `src/VacancyRadar.Domain/Services/SkillExtractor.cs` — перенесён из Application в Domain, чтобы был доступен Infrastructure.
+- `src/VacancyRadar.Infrastructure/AppDbContext.cs` — добавлен `DbSet<VacancySkill>`, конфигурация many-to-many через `UsingEntity<VacancySkill>`, таблица `VacancySkill`.
+- `src/VacancyRadar.Infrastructure/AppDbContextFactory.cs` — design-time фабрика для `dotnet ef`.
+- `src/VacancyRadar.Infrastructure/Services/VacancyService.cs` — сервис сохранения `SaveVacanciesAsync` (дедупликация по Source+ExternalId, find-or-create Company/Skill, извлечение навыков).
+- `src/VacancyRadar.Infrastructure/Migrations/` — миграция `InitialCreate`.
+- `docker-compose.yml` — PostgreSQL 16, volume, healthcheck.
+- `src/VacancyRadar.Application/Services/Analytics/AnalyticsService.cs` — Top-10 skills теперь за 7 дней (FR-1).
+- `src/VacancyRadar.Web/Views/Vacancies/Index.cshtml` — исправлен синтаксис `selected` (RZ1031), сборка Web.
+- `src/VacancyRadar.Web/Views/Home/Index.cshtml` — подпись периода приведена к 7 дням.
+
+**Проверка:** `dotnet build` — успешно; `docker compose up -d` — контейнер healthy; `dotnet ef database update` — таблицы Vacancies, Companies, Skills, VacancySkill, __EFMigrationsHistory созданы; уникальный индекс (Source, ExternalId) и FK проверены в psql.

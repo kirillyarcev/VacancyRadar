@@ -42,11 +42,20 @@ public class AnalyticsService : IAnalyticsService
             .Select(x => new VacancyCountByDate(DateOnly.FromDateTime(x.Date), x.Count))
             .ToList();
 
-        var topSkills = await _db.Skills
-            .Select(s => new NameCount(s.Name, s.Vacancies.Count))
+        var topSkillsSince = DateTime.UtcNow.AddDays(-7);
+
+        var topSkillsRaw = await _db.Vacancies
+            .Where(v => v.PublishedAt >= topSkillsSince)
+            .SelectMany(v => v.Skills)
+            .GroupBy(s => s.Name)
+            .Select(g => new { Name = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count)
             .Take(top)
             .ToListAsync(ct);
+
+        var topSkills = topSkillsRaw
+            .Select(x => new NameCount(x.Name, x.Count))
+            .ToList();
 
         // Average advertised salary (range midpoint) per skill, for the top skills.
         // Midpoint is computed in memory because EF can't translate the coalesce/arithmetic cleanly here.
@@ -77,12 +86,16 @@ public class AnalyticsService : IAnalyticsService
             .Take(top)
             .ToList();
 
-        var topCompanies = await _db.Companies
+        var topCompaniesRaw = await _db.Companies
             .Where(c => c.Vacancies.Count > 0)
-            .Select(c => new NameCount(c.Name, c.Vacancies.Count))
+            .Select(c => new { Name = c.Name, Count = c.Vacancies.Count })
             .OrderByDescending(x => x.Count)
             .Take(top)
             .ToListAsync(ct);
+
+        var topCompanies = topCompaniesRaw
+            .Select(x => new NameCount(x.Name, x.Count))
+            .ToList();
 
         var topLocations = (await _db.Vacancies
             .Where(v => v.Location != null && v.Location != "")

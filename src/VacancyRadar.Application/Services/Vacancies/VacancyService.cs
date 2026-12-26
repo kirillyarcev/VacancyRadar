@@ -68,10 +68,14 @@ public class VacancyService : IVacancyService
 
     public async Task<IReadOnlyList<NameCountWithId>> GetSkillsAsync(CancellationToken ct = default)
     {
-        return await _db.Skills
-            .Select(s => new NameCountWithId(s.Name, s.Vacancies.Count))
+        var raw = await _db.Skills
+            .Select(s => new { Name = s.Name, Count = s.Vacancies.Count })
             .OrderByDescending(x => x.Count)
             .ThenBy(x => x.Name)
             .ToListAsync(ct);
+
+        return raw
+            .Select(x => new NameCountWithId(x.Name, x.Count))
+            .ToList();
     }
 }
